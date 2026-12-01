@@ -50,6 +50,8 @@ El dashboard administrativo está disponible en `/admin/usability` y presenta lo
 
 El formulario de agenda es una demostración de interfaz: no guarda ni envía solicitudes reales.
 
+En el panel de inventario se pueden agregar hasta cinco fotos por vehículo mediante URL. Los registros existentes conservan su foto actual y la base de datos agrega el campo de galería al iniciar el API.
+
 ### Acceso inicial
 
 Al ejecutar `npm run server` se crean automáticamente estas cuentas si todavía no existen:

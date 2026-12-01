@@ -6,20 +6,23 @@ import { createVehicle, deleteVehicle, updateVehicle } from '../services/authSer
 const initialForm = {
   make: '', model: '', year: new Date().getFullYear(), bodyType: 'Sedan', fuelType: 'Gasolina',
   transmission: 'Automática', drivetrain: 'FWD', color: '', engine: '', horsepower: 0, mpg: '',
-  doors: 4, seats: 5, mileage: 0, price: 0, vin: '', location: '', condition: 'Excelente', imageUrl: '',
+  doors: 4, seats: 5, mileage: 0, price: 0, vin: '', location: '', condition: 'Excelente', imageUrls: [''],
 }
+
+const MAX_VEHICLE_IMAGES = 5
 
 const fields = [
   ['make', 'Marca'], ['model', 'Modelo'], ['year', 'Año', 'number'], ['bodyType', 'Carrocería'],
   ['fuelType', 'Combustible'], ['transmission', 'Transmisión'], ['drivetrain', 'Tracción'], ['color', 'Color'],
   ['engine', 'Motor'], ['horsepower', 'Potencia (hp)', 'number'], ['mpg', 'Rendimiento (mpg)', 'number'],
   ['doors', 'Puertas', 'number'], ['seats', 'Asientos', 'number'], ['mileage', 'Kilometraje', 'number'],
-  ['price', 'Precio', 'number'], ['vin', 'VIN'], ['location', 'Ubicación'], ['condition', 'Condición'], ['imageUrl', 'URL de imagen', 'url'],
+  ['price', 'Precio', 'number'], ['vin', 'VIN'], ['location', 'Ubicación'], ['condition', 'Condición'],
 ]
 
 function formFromVehicle(vehicle) {
   if (!vehicle) return initialForm
-  return { ...initialForm, ...vehicle, mpg: vehicle.mpg ?? '' }
+  const imageUrls = vehicle.imageUrls?.length ? vehicle.imageUrls : vehicle.imageUrl ? [vehicle.imageUrl] : ['']
+  return { ...initialForm, ...vehicle, mpg: vehicle.mpg ?? '', imageUrls: imageUrls.slice(0, MAX_VEHICLE_IMAGES) }
 }
 
 function normalizeVehicleName(name) {
@@ -43,6 +46,28 @@ export default function AdminVehiclePanel({ open, onClose }) {
     setForm((current) => ({ ...current, [name]: value }))
   }
 
+  function updateImage(index, value) {
+    setForm((current) => ({
+      ...current,
+      imageUrls: current.imageUrls.map((imageUrl, imageIndex) => imageIndex === index ? value : imageUrl),
+    }))
+  }
+
+  function addImage() {
+    setForm((current) => (
+      current.imageUrls.length >= MAX_VEHICLE_IMAGES
+        ? current
+        : { ...current, imageUrls: [...current.imageUrls, ''] }
+    ))
+  }
+
+  function removeImage(index) {
+    setForm((current) => {
+      const imageUrls = current.imageUrls.filter((_, imageIndex) => imageIndex !== index)
+      return { ...current, imageUrls: imageUrls.length ? imageUrls : [''] }
+    })
+  }
+
   function startCreate() {
     setForm(initialForm)
     setEditingId(null)
@@ -62,8 +87,10 @@ export default function AdminVehiclePanel({ open, onClose }) {
     setSaving(true)
     setError('')
     try {
-      if (editingId) await updateVehicle({ ...form, id: editingId })
-      else await createVehicle(form)
+      const imageUrls = form.imageUrls.map((imageUrl) => imageUrl.trim()).filter(Boolean)
+      const vehicle = { ...form, imageUrls, imageUrl: imageUrls[0] || '' }
+      if (editingId) await updateVehicle({ ...vehicle, id: editingId })
+      else await createVehicle(vehicle)
       await refreshCatalog()
       setForm(initialForm)
       setEditingId(null)
@@ -171,6 +198,35 @@ export default function AdminVehiclePanel({ open, onClose }) {
                   <input name={name} type={type} value={form[name]} onChange={updateField} required={['make', 'model', 'year', 'price', 'vin'].includes(name)} min={type === 'number' ? 0 : undefined} />
                 </label>
               ))}
+              <section className="admin-form__images" aria-label="Fotos del vehículo">
+                <div className="admin-form__images-heading">
+                  <div>
+                    <span className="label">Fotos del vehículo</span>
+                    <p>Agrega hasta {MAX_VEHICLE_IMAGES} fotos usando sus URL.</p>
+                  </div>
+                  <button type="button" className="btn btn-outline" onClick={addImage} disabled={form.imageUrls.length >= MAX_VEHICLE_IMAGES}>
+                    <Plus size={14} /> Agregar foto
+                  </button>
+                </div>
+                {form.imageUrls.map((imageUrl, index) => (
+                  <div className="admin-form__image-field" key={index}>
+                    <label className="auth-form__field">
+                      <span className="label">Foto {index + 1}</span>
+                      <input
+                        type="url"
+                        value={imageUrl}
+                        onChange={(event) => updateImage(index, event.target.value)}
+                        placeholder="https://..."
+                      />
+                    </label>
+                    {form.imageUrls.length > 1 && (
+                      <button type="button" className="btn btn-outline" onClick={() => removeImage(index)} aria-label={`Quitar foto ${index + 1}`}>
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </section>
               {error && <p className="auth-form__error">{error}</p>}
               <button className="btn btn-primary auth-form__submit" disabled={saving}>{saving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Crear tarjeta'}</button>
             </form>

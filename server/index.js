@@ -14,6 +14,7 @@ const { Pool } = pg
 const require = createRequire(import.meta.url)
 const swaggerUiPath = require('swagger-ui-dist').getAbsoluteFSPath()
 const scrypt = promisify(scryptCallback)
+const MAX_VEHICLE_IMAGES = 5
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 dotenv.config({ path: path.join(projectRoot, '.env') })
 
@@ -94,6 +95,7 @@ async function getAuthenticatedUser(request) {
 }
 
 function mapVehicle(row) {
+  const imageUrls = Array.isArray(row.image_urls) ? row.image_urls.filter(Boolean).slice(0, MAX_VEHICLE_IMAGES) : []
   return {
     id: row.id,
     source: row.source,
@@ -117,7 +119,8 @@ function mapVehicle(row) {
     title: `${row.year} ${row.make} ${row.model}`,
     location: row.location,
     condition: row.condition,
-    imageUrl: row.image_url,
+    imageUrl: imageUrls[0] || row.image_url || null,
+    imageUrls: imageUrls.length ? imageUrls : row.image_url ? [row.image_url] : [],
     dimensions: null,
   }
 }
@@ -423,17 +426,40 @@ const server = http.createServer(async (request, response) => {
 
       const vehicle = await readBody(request)
       const vehicleId = vehicleRoute[1] ? decodeURIComponent(vehicleRoute[1]) : null
+      const requestedImageUrls = vehicle.imageUrls === undefined
+        ? (vehicle.imageUrl ? [vehicle.imageUrl] : [])
+        : vehicle.imageUrls
+      if (!Array.isArray(requestedImageUrls) || requestedImageUrls.length > MAX_VEHICLE_IMAGES) {
+        sendJson(response, 400, { error: `El vehículo puede tener como máximo ${MAX_VEHICLE_IMAGES} fotos.` })
+        return
+      }
+      const imageUrls = [...new Set(requestedImageUrls.map((imageUrl) => (
+        typeof imageUrl === 'string' ? imageUrl.trim() : imageUrl
+      )).filter(Boolean))]
+      const validImageUrls = imageUrls.every((imageUrl) => {
+        if (typeof imageUrl !== 'string' || imageUrl.length > 2048) return false
+        try {
+          return ['http:', 'https:'].includes(new URL(imageUrl).protocol)
+        } catch {
+          return false
+        }
+      })
+      if (!validImageUrls) {
+        sendJson(response, 400, { error: 'Cada foto debe tener una URL válida con protocolo http o https.' })
+        return
+      }
+      const primaryImageUrl = imageUrls[0] || null
       const values = [vehicle.make, vehicle.model, Number(vehicle.year), vehicle.bodyType, vehicle.fuelType, vehicle.transmission,
         vehicle.drivetrain, vehicle.color, vehicle.engine, Number(vehicle.horsepower), vehicle.mpg ? Number(vehicle.mpg) : null,
         Number(vehicle.doors), Number(vehicle.seats), Number(vehicle.mileage), Number(vehicle.price), vehicle.vin,
-        vehicle.location, vehicle.condition, vehicle.imageUrl || null]
+        vehicle.location, vehicle.condition, primaryImageUrl, imageUrls]
 
       if (request.method === 'PUT' && vehicleId) {
         const updateResult = await pool.query(
           `UPDATE vehicles SET make = $1, model = $2, year = $3, body_type = $4, fuel_type = $5,
            transmission = $6, drivetrain = $7, color = $8, engine = $9, horsepower = $10, mpg = $11,
            doors = $12, seats = $13, mileage = $14, price = $15, vin = $16, location = $17,
-           condition = $18, image_url = $19, updated_at = NOW() WHERE id = $20`,
+           condition = $18, image_url = $19, image_urls = $20, updated_at = NOW() WHERE id = $21`,
           [...values, vehicleId],
         )
         if (updateResult.rowCount === 0) {
@@ -449,8 +475,8 @@ const server = http.createServer(async (request, response) => {
           `INSERT INTO vehicles (
             id, make, model, year, body_type, fuel_type, transmission, drivetrain,
             color, engine, horsepower, mpg, doors, seats, mileage, price, vin,
-            location, condition, image_url, source
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, 'database')`,
+            location, condition, image_url, image_urls, source
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, 'database')`,
           [id, ...values],
         )
         vehicle.id = id

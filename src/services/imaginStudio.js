@@ -22,13 +22,17 @@ export function getVehicleImageUrl(vehicle, angle = '01') {
   return vehicle.imageUrl || getCarImageUrl(vehicle.make, vehicle.model, angle)
 }
 
-export const GALLERY_ANGLES = ['01', '09', '17', '21', '29']
-
 export function getCarImageGallery(make, model) {
-  return GALLERY_ANGLES.map((angle) => getCarImageUrl(make, model, angle))
+  return [getCarImageUrl(make, model)]
 }
 
 export function getVehicleImageGallery(vehicle) {
-  if (vehicle.imageUrl) return [vehicle.imageUrl]
-  return getCarImageGallery(vehicle.make, vehicle.model)
+  const uploadedImages = Array.isArray(vehicle.imageUrls)
+    ? [...new Set(vehicle.imageUrls
+      .filter((imageUrl) => typeof imageUrl === 'string' && imageUrl.trim())
+      .map((imageUrl) => imageUrl.trim()))].slice(0, 5)
+    : []
+
+  if (uploadedImages.length) return uploadedImages
+  return [vehicle.imageUrl || getCarImageUrl(vehicle.make, vehicle.model)]
 }

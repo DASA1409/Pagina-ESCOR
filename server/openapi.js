@@ -35,6 +35,12 @@ const vehicleProperties = {
   location: { type: 'string', example: 'Ciudad de México' },
   condition: { type: 'string', example: 'Excelente' },
   imageUrl: { type: 'string', nullable: true, example: 'https://example.com/car.jpg' },
+  imageUrls: {
+    type: 'array',
+    maxItems: 5,
+    items: { type: 'string', format: 'uri' },
+    example: ['https://example.com/car-front.jpg', 'https://example.com/car-side.jpg'],
+  },
   dimensions: { type: 'object', nullable: true, additionalProperties: true },
 }
 
@@ -56,7 +62,7 @@ const openApiDocument = {
   info: {
     title: 'ESCOR API',
     version: '1.0.0',
-    description: 'API para el catálogo de vehículos, autenticación, asistente y pruebas de usabilidad de ESCOR.',
+    description: 'API para el catálogo de vehículos, autenticación, asistente y resultados históricos de usabilidad de ESCOR.',
   },
   servers: [{ url: '/api', description: 'API ESCOR' }],
   tags: [
@@ -64,7 +70,7 @@ const openApiDocument = {
     { name: 'Autenticación', description: 'Sesión de usuario' },
     { name: 'Vehículos', description: 'Consulta y administración del inventario' },
     { name: 'Asistente', description: 'Concierge de vehículos' },
-    { name: 'Usabilidad', description: 'Encuesta anónima y tiempos de interacción' },
+    { name: 'Usabilidad', description: 'Dashboard administrativo de resultados históricos' },
     { name: 'Esquema', description: 'Esquema SQL de la base de datos' },
   ],
   components: {

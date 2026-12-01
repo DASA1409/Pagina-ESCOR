@@ -26,8 +26,6 @@ const SPEC_ROWS = [
   ['Condición', (v) => v.condition],
 ]
 
-const GALLERY_TAGS = ['Exterior', 'Perfil', 'Llantas', 'Detalle', 'Estudio']
-
 function useBodyScrollLock(locked) {
   useEffect(() => {
     if (!locked) return
@@ -88,9 +86,11 @@ export default function VehicleDetailPage({ vehicle, onClose, advisorMode, onAct
 
   function showPrev() {
     setActiveIndex((i) => (i - 1 + gallery.length) % gallery.length)
+    setImageFailed(false)
   }
   function showNext() {
     setActiveIndex((i) => (i + 1) % gallery.length)
+    setImageFailed(false)
   }
 
   return (
@@ -132,7 +132,6 @@ export default function VehicleDetailPage({ vehicle, onClose, advisorMode, onAct
               ) : (
                 <div className="modal__gallery-fallback"><span>{vehicle.make}</span></div>
               )}
-              <span className="vdp__watermark">ESCOR</span>
               {gallery.length > 1 && (
                 <>
                   <button className="modal__gallery-nav modal__gallery-nav--prev" onClick={showPrev} aria-label="Foto anterior">
@@ -145,21 +144,16 @@ export default function VehicleDetailPage({ vehicle, onClose, advisorMode, onAct
               )}
             </div>
 
-            <div className="vdp__tags">
-              {GALLERY_TAGS.map((tag, i) => (
-                <span key={tag} className={`vdp__tag ${i === activeIndex ? 'is-active' : ''}`} onClick={() => setActiveIndex(i)}>
-                  {tag}
-                </span>
-              ))}
-            </div>
-
             {gallery.length > 1 && (
               <div className="modal__gallery-thumbs vdp__thumbs">
                 {gallery.map((src, i) => (
                   <button
                     key={src}
                     className={`modal__gallery-thumb ${i === activeIndex ? 'is-active' : ''}`}
-                    onClick={() => setActiveIndex(i)}
+                    onClick={() => {
+                      setActiveIndex(i)
+                      setImageFailed(false)
+                    }}
                   >
                     <img src={src} alt={`${vehicle.title} foto ${i + 1}`} />
                   </button>

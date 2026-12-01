@@ -35,6 +35,19 @@ CREATE TABLE IF NOT EXISTS vehicles (
 );
 
 ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS image_url TEXT;
+ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS image_urls TEXT[] NOT NULL DEFAULT '{}';
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'vehicles_image_urls_max_five'
+      AND conrelid = 'vehicles'::regclass
+  ) THEN
+    ALTER TABLE vehicles
+      ADD CONSTRAINT vehicles_image_urls_max_five CHECK (cardinality(image_urls) <= 5);
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS usability_test_sessions (
   session_id UUID PRIMARY KEY,

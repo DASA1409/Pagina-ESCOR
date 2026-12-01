@@ -157,6 +157,7 @@ function addPartialMatch(clauses, values, column, value) {
 
 function toVehicle(row) {
   if (!row) return null
+  const imageUrls = Array.isArray(row.image_urls) ? row.image_urls.slice(0, 5) : []
   return {
     id: row.id,
     source: row.source,
@@ -180,7 +181,8 @@ function toVehicle(row) {
     title: `${row.year} ${row.make} ${row.model}`,
     location: row.location.trim(),
     condition: row.condition.trim(),
-    imageUrl: row.image_url,
+    imageUrl: imageUrls[0] || row.image_url || null,
+    imageUrls: imageUrls.length ? imageUrls : row.image_url ? [row.image_url] : [],
     dimensions: null,
   }
 }
