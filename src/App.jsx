@@ -11,14 +11,13 @@ import Comparator from './components/Comparator.jsx'
 import Services from './components/Services.jsx'
 import CtaBanner from './components/CtaBanner.jsx'
 import ChatDrawer from './components/ChatDrawer.jsx'
-import UsabilitySurveyModal from './components/UsabilitySurveyModal.jsx'
+import PremiumBookingModal from './components/PremiumBookingModal.jsx'
 import Footer from './components/Footer.jsx'
 import PageBackground from './components/effects/PageBackground.jsx'
 import './App.css'
 import LoginModal from './components/LoginModal.jsx'
 import AdminVehiclePanel from './components/AdminVehiclePanel.jsx'
 import { getCurrentUser, logout } from './services/authService.js'
-import { recordUsabilityEvent } from './services/usabilityService.js'
 
 const AdminUsabilityDashboard = lazy(() => import('./components/AdminUsabilityDashboard.jsx'))
 
@@ -27,7 +26,7 @@ function App() {
   const [selectedVehicle, setSelectedVehicle] = useState(null)
   const [chatOpen, setChatOpen] = useState(false)
   const [advisorMode, setAdvisorMode] = useState(null)
-  const [surveyOpen, setSurveyOpen] = useState(false)
+  const [bookingOpen, setBookingOpen] = useState(false)
   const [user, setUser] = useState(null)
   const [adminOpen, setAdminOpen] = useState(false)
   const [authChecked, setAuthChecked] = useState(false)
@@ -40,11 +39,6 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (window.location.pathname === '/admin/usability') return
-    recordUsabilityEvent('session_started')
-  }, [])
-
-  useEffect(() => {
     const handlePopState = () => setPath(window.location.pathname)
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
@@ -53,16 +47,6 @@ function App() {
   function navigate(nextPath) {
     window.history.pushState({}, '', nextPath)
     setPath(nextPath)
-  }
-
-  function openVehicle(vehicle) {
-    recordUsabilityEvent('vehicle_selected')
-    setSelectedVehicle(vehicle)
-  }
-
-  function openUsabilitySurvey() {
-    recordUsabilityEvent('usability_survey_opened')
-    setSurveyOpen(true)
   }
 
   if (path === '/admin/usability') {
@@ -125,12 +109,12 @@ function App() {
       <main>
         <Hero />
         <SmartSearchPanel />
-        <CollectorShowcase onOpenVehicle={openVehicle} />
-        <FeaturedVehicles onOpenVehicle={openVehicle} />
-        <VehicleGrid onOpenVehicle={openVehicle} />
+        <CollectorShowcase onOpenVehicle={setSelectedVehicle} />
+        <FeaturedVehicles onOpenVehicle={setSelectedVehicle} />
+        <VehicleGrid onOpenVehicle={setSelectedVehicle} />
         <Comparator />
         <Services />
-        <CtaBanner onOpenChat={() => setChatOpen(true)} onOpenUsabilitySurvey={openUsabilitySurvey} />
+        <CtaBanner onOpenChat={() => setChatOpen(true)} onOpenBooking={() => setBookingOpen(true)} />
       </main>
       <Footer />
 
@@ -140,11 +124,12 @@ function App() {
         advisorMode={advisorMode}
         onActivateAdvisor={() => setAdvisorMode(true)}
         onOpenChat={() => setChatOpen(true)}
-        onOpenUsabilitySurvey={openUsabilitySurvey}
+        onOpenBooking={() => setBookingOpen(true)}
       />
-      <UsabilitySurveyModal
-        open={surveyOpen}
-        onClose={() => setSurveyOpen(false)}
+      <PremiumBookingModal
+        open={bookingOpen}
+        onClose={() => setBookingOpen(false)}
+        prefillVehicle={selectedVehicle}
       />
       <ChatDrawer
         currentVehicle={selectedVehicle}
@@ -152,7 +137,7 @@ function App() {
         onOpenChange={setChatOpen}
         advisorMode={advisorMode}
         onAdvisorChange={setAdvisorMode}
-        onOpenVehicle={openVehicle}
+        onOpenVehicle={setSelectedVehicle}
       />
       <AdminVehiclePanel
         open={adminOpen}

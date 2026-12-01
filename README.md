@@ -44,9 +44,11 @@ Las credenciales locales están en `.env` y el formato está documentado en `.en
 - Para llamadas directas al API (sin el proxy de Vercel), configura `CORS_ORIGINS` en Render como una lista de orígenes exactos separados por comas, por ejemplo `https://pagina-escor.vercel.app,https://tu-preview.vercel.app`. No incluyas rutas ni una barra final.
 - Al terminar el despliegue, comprueba `https://<servicio>.onrender.com/api/health` y `https://<sitio>.vercel.app/api/vehicles`.
 
-### Prueba de usabilidad
+### Dashboard de usabilidad
 
-El botón `Finalizar prueba` abre una encuesta de 10 preguntas para mayores de 18 años. Las respuestas se guardan como códigos numéricos en `usability_test_surveys` (edad: 2 = 18–29, 3 = 30–49, 4 = 50+; valoraciones: 0 = no encontré/no usé, 1–5 = escala). Incluye un comentario opcional de hasta 2.000 caracteres; no se deben incluir datos personales. Los hitos de búsqueda, selección y encuesta se mantienen en memoria y solo se guardan junto con la encuesta enviada tras confirmar la participación, en `usability_test_events`, con tiempo transcurrido e intervalo desde el hito anterior. Si la persona cierra la encuesta sin enviarla, no se persisten sus datos de prueba. No se guardan mensajes del chat, nombres, correos ni teléfonos. La base crea estas tablas al iniciar el API.
+El dashboard administrativo está disponible en `/admin/usability` y presenta los resultados históricos de la prueba de usabilidad. La captura de nuevas encuestas y eventos fue retirada al finalizar esa fase; las tablas y los registros existentes se conservan para que el dashboard siga mostrando esos resultados.
+
+El formulario de agenda es una demostración de interfaz: no guarda ni envía solicitudes reales.
 
 ### Acceso inicial
 
